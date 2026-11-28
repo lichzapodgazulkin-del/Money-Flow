@@ -42,11 +42,21 @@ function monthName(ym) {
   return `${name} ${year}`;
 }
 
+function haptic(kind) {
+  if (!TG || !TG.HapticFeedback) return;
+  try {
+    if (kind === 'error') TG.HapticFeedback.notificationOccurred('error');
+    else if (kind === 'success') TG.HapticFeedback.notificationOccurred('success');
+    else TG.HapticFeedback.impactOccurred('light');
+  } catch { /* unsupported client */ }
+}
+
 let toastTimer;
 function toast(message, isError = false) {
   const el = $('#toast');
   el.textContent = message;
   el.className = `toast is-visible${isError ? ' is-error' : ''}`;
+  haptic(isError ? 'error' : 'success');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.className = 'toast'; }, 3000);
 }
@@ -538,7 +548,7 @@ function bindNavigation() {
     document.body.dataset.theme = state.theme;
     localStorage.setItem('mf-theme', state.theme);
     $('#themeBtn').textContent = state.theme === 'dark' ? '☾' : '☀';
-    if (TG && TG.setHeaderColor) TG.setHeaderColor(state.theme === 'dark' ? '#0b1220' : '#f2f5fa');
+    applyChrome();
   });
   $('#helpBtn').addEventListener('click', () => openModal(`
     <h3>Как пользоваться</h3>
@@ -596,10 +606,24 @@ function bindActions() {
     }
   });
 
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('#modalRoot').hidden) closeModal();
+  });
+
   $('#exportBtn').addEventListener('click', () => {
     const initData = TG && TG.initData ? `?initData=${encodeURIComponent(TG.initData)}` : '';
     window.open(`/api/export.csv${initData}`, '_blank');
   });
+}
+
+function applyChrome() {
+  const color = state.theme === 'dark' ? '#0d1119' : '#eef1f6';
+  const meta = $('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', color);
+  if (!TG) return;
+  for (const method of ['setHeaderColor', 'setBackgroundColor', 'setBottomBarColor']) {
+    if (typeof TG[method] === 'function') { try { TG[method](color); } catch { /* unsupported theme key */ } }
+  }
 }
 
 function initTelegram() {
@@ -613,10 +637,7 @@ function initTelegram() {
     document.body.dataset.theme = 'light';
     $('#themeBtn').textContent = '☀';
   }
-  const chromeColor = state.theme === 'dark' ? '#0b1220' : '#f2f5fa';
-  for (const method of ['setHeaderColor', 'setBackgroundColor', 'setBottomBarColor']) {
-    if (typeof TG[method] === 'function') { try { TG[method](chromeColor); } catch { /* unsupported theme key */ } }
-  }
+  applyChrome();
 }
 
 async function init() {

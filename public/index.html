@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#0b1220">
+  <meta name="theme-color" content="#0d1119">
   <title>Money Flow — учёт денег</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +15,7 @@
   <div class="app">
     <header class="topbar">
       <div class="brand">
-        <span class="brand-mark">◈</span>
+        <span class="brand-mark" aria-hidden="true">◈</span>
         <span class="brand-name">Money Flow</span>
       </div>
       <div class="topbar-actions">
@@ -152,7 +152,7 @@
         <section class="panel">
           <div class="panel-head"><h2>Выписка из банка</h2></div>
           <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Загрузить выписку">
-            <div class="drop-icon">▤</div>
+            <div class="drop-icon" aria-hidden="true">▤</div>
             <div class="drop-title">Перетащите файл или нажмите</div>
             <div class="drop-note">Excel (.xlsx, .xls) или CSV — колонки определим сами</div>
             <input type="file" id="bankFile" accept=".xlsx,.xls,.csv,.txt" hidden>
@@ -243,10 +243,10 @@
     </main>
 
     <nav class="bottom-nav" aria-label="Разделы">
-      <button type="button" class="nav-btn is-active" data-tab="home"><span>◈</span>Главное</button>
-      <button type="button" class="nav-btn" data-tab="operations"><span>⇅</span>Операции</button>
-      <button type="button" class="nav-btn" data-tab="bank"><span>▤</span>Банк</button>
-      <button type="button" class="nav-btn" data-tab="assets"><span>◉</span>Активы</button>
+      <button type="button" class="nav-btn is-active" data-tab="home"><span aria-hidden="true">◈</span>Главное</button>
+      <button type="button" class="nav-btn" data-tab="operations"><span aria-hidden="true">⇅</span>Операции</button>
+      <button type="button" class="nav-btn" data-tab="bank"><span aria-hidden="true">▤</span>Банк</button>
+      <button type="button" class="nav-btn" data-tab="assets"><span aria-hidden="true">◉</span>Активы</button>
     </nav>
   </div>
 
