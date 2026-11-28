@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#0b1220">
+  <title>Money Flow — учёт денег</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body data-theme="dark">
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">◈</span>
+        <span class="brand-name">Money Flow</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="themeBtn" type="button" title="Сменить тему">☾</button>
+        <button class="icon-btn" id="helpBtn" type="button" title="Как пользоваться">?</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- ГЛАВНАЯ -->
+      <section class="tab is-active" id="tab-home">
+        <div class="hero">
+          <div class="hero-head">
+            <span class="hero-label">Общий баланс</span>
+            <span class="hero-month" id="heroMonth">—</span>
+          </div>
+          <div class="hero-value" id="grandBalance">0,00 ₽</div>
+          <div class="hero-sub" id="heroBreakdown">Учёт 0 ₽ · активы 0 ₽ · накопления 0 ₽</div>
+          <svg class="sparkline" id="sparkline" viewBox="0 0 320 56" preserveAspectRatio="none" aria-hidden="true">
+            <path class="spark-area" id="sparkArea" d=""></path>
+            <path class="spark-line" id="sparkLine" d=""></path>
+          </svg>
+          <div class="hero-savings">
+            <div>
+              <span class="micro-label">В накоплениях</span>
+              <strong id="savingsNow">0 ₽</strong>
+            </div>
+            <div>
+              <span class="micro-label">Доход за год</span>
+              <strong class="positive" id="savingsIncome">+0 ₽</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="stat-strip">
+          <div class="stat"><span>Доходы</span><strong class="positive" id="statIncome">0 ₽</strong></div>
+          <div class="stat"><span>Расходы</span><strong class="negative" id="statExpense">0 ₽</strong></div>
+          <div class="stat"><span>Активы</span><strong id="statAssets">0 ₽</strong></div>
+          <div class="stat"><span>Банк</span><strong id="statBank">0 ₽</strong></div>
+        </div>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Где лежат деньги</h2>
+            <span class="panel-note" id="currencyCount">—</span>
+          </div>
+          <div class="distributed-bar" id="currencyBar"></div>
+          <div class="legend" id="currencyLegend"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Движение по месяцам</h2>
+            <span class="panel-note">доходы / расходы</span>
+          </div>
+          <div class="month-chart" id="monthChart"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Последние операции</h2>
+            <a href="#" class="text-link" data-action="go" data-tab="operations">Все</a>
+          </div>
+          <div id="recentTx" class="tx-list compact"></div>
+        </section>
+      </section>
+
+      <!-- ОПЕРАЦИИ -->
+      <section class="tab" id="tab-operations">
+        <section class="panel form-panel">
+          <div class="panel-head"><h2>Новая операция</h2></div>
+          <form id="txForm" autocomplete="off">
+            <div class="kind-switch" role="group" aria-label="Тип операции">
+              <button type="button" class="kind-btn is-active" data-kind="expense">Расход</button>
+              <button type="button" class="kind-btn" data-kind="income">Доход</button>
+            </div>
+            <input type="hidden" name="kind" id="txKind" value="expense">
+            <div class="field-row">
+              <label class="field grow">
+                <span>Сумма, ₽</span>
+                <input type="number" name="amount" id="txAmount" step="0.01" min="0" placeholder="0,00" required inputmode="decimal">
+              </label>
+              <label class="field grow">
+                <span>Категория</span>
+                <select name="category_id" id="txCategory"></select>
+              </label>
+            </div>
+            <div class="field-row">
+              <label class="field grow">
+                <span>Описание</span>
+                <input type="text" name="description" maxlength="120" placeholder="Например, кофе">
+              </label>
+              <label class="field">
+                <span>Дата</span>
+                <input type="date" name="spent_at" id="txDate">
+              </label>
+            </div>
+            <label class="field">
+              <span>Счёт</span>
+              <input type="text" name="account" value="Наличные" maxlength="40">
+            </label>
+            <button class="primary-btn" type="submit">Добавить операцию</button>
+          </form>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>История</h2>
+            <select id="txFilter" class="mini-select" aria-label="Фильтр операций">
+              <option value="all">Все</option>
+              <option value="expense">Расходы</option>
+              <option value="income">Доходы</option>
+            </select>
+          </div>
+          <div id="txList" class="tx-list"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Категории</h2></div>
+          <form id="categoryForm" class="inline-form">
+            <input type="text" name="name" placeholder="Название" maxlength="40" required>
+            <select name="kind" aria-label="Тип категории">
+              <option value="expense">Расход</option>
+              <option value="income">Доход</option>
+            </select>
+            <button type="submit">Добавить</button>
+          </form>
+          <div id="categoryList" class="chip-list"></div>
+        </section>
+      </section>
+
+      <!-- БАНК -->
+      <section class="tab" id="tab-bank">
+        <section class="panel">
+          <div class="panel-head"><h2>Выписка из банка</h2></div>
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Загрузить выписку">
+            <div class="drop-icon">▤</div>
+            <div class="drop-title">Перетащите файл или нажмите</div>
+            <div class="drop-note">Excel (.xlsx, .xls) или CSV — колонки определим сами</div>
+            <input type="file" id="bankFile" accept=".xlsx,.xls,.csv,.txt" hidden>
+          </div>
+          <div class="bank-total" id="bankTotal"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Загруженные выписки</h2></div>
+          <div id="statementList" class="statement-list"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Операции из выписки</h2>
+            <select id="bankFilter" class="mini-select" aria-label="Фильтр выписки">
+              <option value="unlinked">Не внесённые</option>
+              <option value="all">Все</option>
+            </select>
+          </div>
+          <div id="bankList" class="tx-list"></div>
+        </section>
+      </section>
+
+      <!-- АКТИВЫ -->
+      <section class="tab" id="tab-assets">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Валюты и курсы</h2>
+            <span class="panel-note">к базовой валюте</span>
+          </div>
+          <div id="currencyList" class="currency-list"></div>
+          <details class="details-block">
+            <summary>Добавить валюту</summary>
+            <form id="currencyForm" class="stack-form" autocomplete="off">
+              <div class="field-row">
+                <label class="field"><span>Код</span><input name="code" placeholder="TON" maxlength="12" required></label>
+                <label class="field"><span>Курс к RUB</span><input name="rate" type="number" step="any" min="0.000001" placeholder="420" required></label>
+              </div>
+              <div class="field-row">
+                <label class="field"><span>Название</span><input name="name" placeholder="Toncoin" maxlength="80"></label>
+                <label class="field"><span>Значок</span><input name="icon" placeholder="💎" maxlength="8"></label>
+              </div>
+              <button class="primary-btn" type="submit">Добавить валюту</button>
+            </form>
+          </details>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Мои активы</h2><span class="panel-note" id="assetsTotal">—</span></div>
+          <div id="assetList" class="tx-list"></div>
+          <details class="details-block">
+            <summary>Добавить актив</summary>
+            <form id="assetForm" class="stack-form" autocomplete="off">
+              <div class="field-row">
+                <label class="field"><span>Валюта</span><select name="currency_code" id="assetCurrency"></select></label>
+                <label class="field"><span>Количество</span><input name="amount" type="number" step="any" placeholder="1,5" required></label>
+              </div>
+              <label class="field"><span>Заметка</span><input name="note" placeholder="Кошелёк, карта, брокер" maxlength="120"></label>
+              <button class="primary-btn" type="submit">Добавить актив</button>
+            </form>
+          </details>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Накопления</h2><span class="panel-note" id="savingsTotal">—</span></div>
+          <div class="projection-grid" id="projectionGrid"></div>
+          <div id="savingList" class="saving-list"></div>
+          <details class="details-block">
+            <summary>Новое накопление</summary>
+            <form id="savingForm" class="stack-form" autocomplete="off">
+              <label class="field"><span>Название</span><input name="name" placeholder="Подушка безопасности" maxlength="100" required></label>
+              <div class="field-row">
+                <label class="field"><span>Валюта</span><select name="currency_code" id="savingCurrency"></select></label>
+                <label class="field"><span>Сумма</span><input name="amount" type="number" step="any" min="0" placeholder="100000" required></label>
+              </div>
+              <div class="field-row">
+                <label class="field"><span>Процент годовых</span><input name="annual_rate" type="number" step="any" min="0" placeholder="12"></label>
+                <label class="field"><span>Цель (необязательно)</span><input name="goal" type="number" step="any" min="0" placeholder="200000"></label>
+              </div>
+              <button class="primary-btn" type="submit">Создать накопление</button>
+            </form>
+          </details>
+        </section>
+
+        <button class="ghost-btn export-btn" id="exportBtn" type="button">Скачать сводку CSV</button>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Разделы">
+      <button type="button" class="nav-btn is-active" data-tab="home"><span>◈</span>Главное</button>
+      <button type="button" class="nav-btn" data-tab="operations"><span>⇅</span>Операции</button>
+      <button type="button" class="nav-btn" data-tab="bank"><span>▤</span>Банк</button>
+      <button type="button" class="nav-btn" data-tab="assets"><span>◉</span>Активы</button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="modalRoot" class="modal-root" hidden></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
