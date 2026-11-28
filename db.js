@@ -375,11 +375,11 @@ function deleteTransaction(userId, id) {
 }
 
 function listTransactions(userId, opts = {}) {
-  const where = ['user_id = ?'];
+  const where = ['t.user_id = ?'];
   const args = [userId];
-  if (opts.kind && ['expense', 'income'].includes(opts.kind)) { where.push('kind = ?'); args.push(opts.kind); }
-  if (opts.dateFrom) { where.push('spent_at >= ?'); args.push(opts.dateFrom); }
-  if (opts.dateTo) { where.push('spent_at <= ?'); args.push(opts.dateTo); }
+  if (opts.kind && ['expense', 'income'].includes(opts.kind)) { where.push('t.kind = ?'); args.push(opts.kind); }
+  if (opts.dateFrom) { where.push('t.spent_at >= ?'); args.push(opts.dateFrom); }
+  if (opts.dateTo) { where.push('t.spent_at <= ?'); args.push(opts.dateTo); }
   const limit = Math.min(Math.max(Number(opts.limit) || 100, 1), 1000);
   args.push(limit);
   return db.prepare(`SELECT t.*, c.name AS category_name, c.icon AS category_icon, c.color AS category_color
@@ -455,14 +455,18 @@ function addBankTransactions(userId, statementId, rows) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
   const guess = db.prepare(`SELECT id FROM categories WHERE user_id = ? AND kind = ? AND name = ?`);
   const all = db.prepare('SELECT COUNT(*) AS n FROM bank_transactions WHERE statement_id = ?');
-  const insertMany = db.transaction((items) => {
-    for (const r of items) {
+  db.exec('BEGIN');
+  try {
+    for (const r of rows) {
       const cat = r.category ? guess.get(userId, r.kind, r.category) : null;
       insert.run(userId, statementId, r.spent_at || null, String(r.description || '').slice(0, 300),
         Math.abs(Number(r.amount) || 0), r.kind, cat ? cat.id : null, JSON.stringify(r.raw || {}));
     }
-  });
-  insertMany(rows);
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
   return all.get(statementId).n;
 }
 
@@ -513,9 +517,9 @@ function unlinkBankTransaction(userId, bankId) {
 }
 
 function exportRows(userId) {
-  return db.prepare(`SELECT spent_at, kind, amount, COALESCE(c.name,'') AS category, description, account, source
+  return db.prepare(`SELECT t.spent_at, t.kind, t.amount, COALESCE(c.name,'') AS category, t.description, t.account, t.source
     FROM transactions t LEFT JOIN categories c ON c.id = t.category_id
-    WHERE t.user_id = ? ORDER BY spent_at DESC, id DESC`).all(userId);
+    WHERE t.user_id = ? ORDER BY t.spent_at DESC, t.id DESC`).all(userId);
 }
 
 module.exports = {

@@ -130,6 +130,7 @@ async function handleApi(req, res, url) {
       categories: store.listCategories(db.id),
       transactions: store.listTransactions(db.id, { limit: 300 }),
       summary: store.getSummary(db.id),
+      portfolio: store.getPortfolio(db.id),
       statements: store.listStatements(db.id),
       bankTransactions: store.listBankTransactions(db.id, { limit: 500 }),
       config: { publicUrl: config.getPublicUrl(), demo: config.demo, botUsername: config.botUsername },

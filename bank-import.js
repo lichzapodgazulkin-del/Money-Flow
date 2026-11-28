@@ -100,7 +100,7 @@ function detectMapping(headers) {
 }
 
 function parseAmount(raw) {
-  if (typeof raw === 'number') return Math.abs(raw);
+  if (typeof raw === 'number') return raw;
   let s = String(raw ?? '').replace(/\u00a0|\u202f|\s/g, '').replace(/[₽€$¥£]/g, '').trim();
   if (!s) return 0;
   const negative = /^\(.*\)$/.test(s) || s.includes('-');
@@ -139,7 +139,12 @@ function guessCategory(description, fallback) {
 }
 
 function readWorkbook(buffer) {
-  return XLSX.read(buffer, { type: 'buffer', cellDates: true, raw: true });
+  const isZip = buffer[0] === 0x50 && buffer[1] === 0x4b;      // .xlsx
+  const isOle = buffer[0] === 0xd0 && buffer[1] === 0xcf;      // .xls
+  if (isZip || isOle) return XLSX.read(buffer, { type: 'buffer', cellDates: true, raw: true });
+  // CSV/Text: decode as UTF-8 ourselves, otherwise SheetJS may assume CP1252
+  const text = buffer.toString('utf8').replace(/^\uFEFF/, '');
+  return XLSX.read(text, { type: 'string', cellDates: true, raw: true });
 }
 
 function extractTable(buffer, sheetName) {

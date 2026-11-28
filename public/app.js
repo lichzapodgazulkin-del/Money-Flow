@@ -399,10 +399,12 @@ async function confirmImport() {
 /* ---------- Modals for editing ---------- */
 
 function openLinkModal(id) {
-  const categories = state.data.categories.filter((c) => c.kind === 'expense');
+  const bankRow = state.data.bankTransactions.find((b) => b.id === id);
+  const kind = bankRow ? bankRow.kind : 'expense';
+  const categories = state.data.categories.filter((c) => c.kind === kind);
   openModal(`
-    <h3>Внести в расходы</h3>
-    <p>Операция из выписки попадёт в общий учёт. Категорию можно поменять.</p>
+    <h3>Внести в учёт</h3>
+    <p>${kind === 'income' ? 'Доход' : 'Расход'} из выписки попадёт в общий учёт. Категорию можно поменять.</p>
     <label class="field"><span>Категория</span><select id="linkCategory">${categories.map((c) => `<option value="${c.id}">${escapeHtml(c.icon)} ${escapeHtml(c.name)}</option>`).join('')}</select></label>
     <div class="modal-actions">
       <button type="button" data-action="close-modal">Отмена</button>
